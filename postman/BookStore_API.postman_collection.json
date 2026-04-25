@@ -1,0 +1,384 @@
+{
+  "info": {
+    "_postman_id": "e8f4c1a2-9b0d-41e6-a7c3-bookstore-api",
+    "name": "BookStore API",
+    "description": "Set baseUrl. Login requests save jwt_customer and jwt_admin on the collection. Create book saves book_id. admin_registration_secret in the environment should match ADMIN_REGISTER_SECRET in your env file.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5555" },
+    { "key": "jwt_customer", "value": "" },
+    { "key": "jwt_admin", "value": "" },
+    { "key": "book_id", "value": "1" },
+    { "key": "image_id", "value": "1" },
+    { "key": "order_id", "value": "1" },
+    { "key": "review_id", "value": "1" },
+    { "key": "admin_registration_secret", "value": "change_me_admin_only_secret" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register (customer)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Pooja Buyer\",\n  \"email\": \"pooja.customer@example.com\",\n  \"password\": \"SecurePass1!\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/register"
+          },
+          "response": []
+        },
+        {
+          "name": "Register (admin secret)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Pooja Admin\",\n  \"email\": \"pooja.admin@example.com\",\n  \"password\": \"SecurePass1!\",\n  \"adminRegistrationSecret\": \"{{admin_registration_secret}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/register",
+            "description": "Set collection variable `admin_registration_secret` to match `ADMIN_REGISTER_SECRET` in your `.env`."
+          },
+          "response": []
+        },
+        {
+          "name": "Login (customer)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const j = pm.response.json();",
+                  "  if (j.data && j.data.token) {",
+                  "    pm.collectionVariables.set('jwt_customer', j.data.token);",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"pooja.customer@example.com\",\n  \"password\": \"SecurePass1!\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          },
+          "response": []
+        },
+        {
+          "name": "Login (admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const j = pm.response.json();",
+                  "  if (j.data && j.data.token) {",
+                  "    pm.collectionVariables.set('jwt_admin', j.data.token);",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"pooja.admin@example.com\",\n  \"password\": \"SecurePass1!\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Books",
+      "item": [
+        {
+          "name": "GET /api/books (public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books?page=1&limit=20"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/books (admin — incl. out of stock)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_admin}}" }
+            ],
+            "url": "{{baseUrl}}/api/books?page=1&limit=20&genre=&author=&minPrice=&maxPrice="
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/books/:id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{book_id}}"
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/books (admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const j = pm.response.json();",
+                  "  if (j.data && j.data.id) {",
+                  "    pm.collectionVariables.set('book_id', String(j.data.id));",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_admin}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Sample Book <b>title</b>\",\n  \"author\": \"Pooja Author\",\n  \"genre\": \"fiction\",\n  \"price\": 19.99,\n  \"stock\": 12\n}"
+            },
+            "url": "{{baseUrl}}/api/books"
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH /api/books/:id (admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_admin}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"price\": 18.5,\n  \"stock\": 10\n}"
+            },
+            "url": "{{baseUrl}}/api/books/{{book_id}}"
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/books/:id/images (admin, multipart)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwt_admin}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "images",
+                  "description": "Pick one or more JPEG/PNG/WebP files (max 5 per book, 2 MB each).",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/books/{{book_id}}/images"
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE /api/books/:id/images/:imageId (admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwt_admin}}" }],
+            "url": "{{baseUrl}}/api/books/{{book_id}}/images/{{image_id}}"
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE /api/books/:id (admin soft delete)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwt_admin}}" }],
+            "url": "{{baseUrl}}/api/books/{{book_id}}"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Orders",
+      "item": [
+        {
+          "name": "POST /api/orders (customer)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const j = pm.response.json();",
+                  "  if (j.data && j.data.id) {",
+                  "    pm.collectionVariables.set('order_id', String(j.data.id));",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_customer}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    { \"bookId\": {{book_id}}, \"quantity\": 1 }\n  ],\n  \"shippingAddress\": {\n    \"fullName\": \"Pooja Gohel\",\n    \"phone\": \"+15555550123\",\n    \"addressLine1\": \"123 Book Lane\",\n    \"addressLine2\": \"Apt 4\",\n    \"city\": \"Reader City\",\n    \"state\": \"RC\",\n    \"postalCode\": \"90210\",\n    \"country\": \"US\"\n  }\n}"
+            },
+            "url": "{{baseUrl}}/api/orders",
+            "description": "Requires a book with enough stock. Run **POST /api/books** first and ensure `book_id` is set."
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/orders/my (customer)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwt_customer}}" }],
+            "url": "{{baseUrl}}/api/orders/my"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/orders/:id (auth)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwt_customer}}" }],
+            "url": "{{baseUrl}}/api/orders/{{order_id}}"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/orders (admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwt_admin}}" }],
+            "url": "{{baseUrl}}/api/orders"
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH /api/orders/:id/status (admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_admin}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"confirmed\"\n}"
+            },
+            "url": "{{baseUrl}}/api/orders/{{order_id}}/status"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Reviews",
+      "item": [
+        {
+          "name": "GET /api/reviews (admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwt_admin}}" }],
+            "url": "{{baseUrl}}/api/reviews"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/reviews?bookId= (admin filter)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwt_admin}}" }],
+            "url": "{{baseUrl}}/api/reviews?bookId={{book_id}}"
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/reviews/:bookId (auth)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const j = pm.response.json();",
+                  "  if (j.data && j.data.id) {",
+                  "    pm.collectionVariables.set('review_id', String(j.data.id));",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_customer}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rating\": 5,\n  \"comment\": \"Great read <script>x</script>\"\n}"
+            },
+            "url": "{{baseUrl}}/api/reviews/{{book_id}}"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/reviews/:bookId (public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/reviews/{{book_id}}"
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE /api/reviews/:id (auth)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwt_customer}}" }],
+            "url": "{{baseUrl}}/api/reviews/{{review_id}}"
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
